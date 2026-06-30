@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cadastro de Treinamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F6F5F1;
+    --panel: #FFFFFF;
+    --ink: #1F2421;
+    --ink-soft: #5B635E;
+    --ink-faint: #8C928C;
+    --line: #E6E3D9;
+    --accent: #2F6B4F;
+    --accent-dark: #1E4A36;
+    --accent-soft: #DCEAE1;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'DM Sans', sans-serif; font-size:15px;
+    min-height:100vh; padding:0 0 60px;
+  }
+  .topbar{
+    background:linear-gradient(135deg, var(--accent), var(--accent-dark)); color:#fff;
+    padding:26px 20px 30px; text-align:center;
+  }
+  .topbar .mark{width:42px; height:42px; border-radius:11px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; margin:0 auto 12px;}
+  .topbar h1{font-size:19px; margin:0 0 4px; font-weight:800;}
+  .topbar p{margin:0; font-size:12.5px; opacity:.85;}
+
+  .wrap{max-width:520px; margin:-16px auto 0; padding:0 16px;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px 20px; box-shadow:0 8px 24px rgba(31,36,33,.06);}
+
+  label{display:block; font-size:11.5px; font-weight:700; color:var(--ink-soft); margin:16px 0 6px; text-transform:uppercase; letter-spacing:.03em;}
+  label:first-of-type{margin-top:0;}
+  select, input, textarea{
+    width:100%; font-family:inherit; font-size:15px; padding:12px 13px;
+    border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink);
+    -webkit-appearance:none; appearance:none;
+  }
+  select{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235B635E' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 13px center; padding-right:36px;
+  }
+  textarea{resize:vertical; min-height:80px;}
+  select:focus, input:focus, textarea:focus{outline:2px solid var(--accent); outline-offset:1px;}
+
+  .conditional-block{background:var(--bg); border:1px dashed var(--line); border-radius:11px; padding:6px 14px 14px; margin-top:16px;}
+  .conditional-block .cb-label{font-size:11px; font-weight:800; color:var(--accent-dark); text-transform:uppercase; letter-spacing:.04em; padding-top:14px;}
+
+  .tabs{display:flex; gap:8px; max-width:520px; margin:-16px auto 16px; padding:0 16px;}
+  .tab-btn{
+    flex:1; background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:11px;
+    font-family:inherit; font-weight:700; font-size:13px; color:var(--ink-soft); cursor:pointer;
+  }
+  .tab-btn.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+
+  .my-card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px;}
+  .my-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;}
+  .my-title{font-weight:700; font-size:14px;}
+  .my-meta{font-size:12px; color:var(--ink-faint); margin-bottom:8px;}
+  .my-status-select{font-size:13px; padding:8px 10px;}
+  .my-empty{text-align:center; color:var(--ink-faint); padding:30px 10px; font-size:13.5px;}
+  .my-loading{text-align:center; color:var(--ink-faint); padding:20px; font-size:13px;}
+  .my-op-fields{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line);}
+  .my-mini-label{display:block; font-size:10.5px; font-weight:700; color:var(--ink-faint); margin-bottom:4px; text-transform:uppercase; letter-spacing:.03em;}
+  .my-num-input{padding:8px 10px; font-size:13px;}
+
+  .submit-btn{
+    width:100%; background:var(--accent); color:#fff; border:none; padding:15px; border-radius:10px;
+    font-family:inherit; font-weight:700; font-size:15.5px; cursor:pointer; margin-top:24px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .submit-btn:active{background:var(--accent-dark);}
+  .submit-btn:disabled{opacity:.6;}
+
+  .status-msg{
+    display:none; margin-top:16px; padding:13px 15px; border-radius:9px; font-size:13.5px; font-weight:600; text-align:center;
+  }
+  .status-msg.success{display:block; background:var(--accent-soft); color:var(--accent-dark);}
+  .status-msg.error{display:block; background:#F4DFD8; color:#B5442E;}
+
+  .required-note{font-size:11.5px; color:var(--ink-faint); text-align:center; margin-top:14px;}
+
+  .spinner{width:14px; height:14px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="mark">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c0 1.5 2.5 3 6 3s6-1.5 6-3v-5"/></svg>
+  </div>
+  <h1>Cadastro de Treinamento</h1>
+  <p>Callink · Qualidade &amp; Treinamento</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tabNovo" onclick="switchTab('novo')">Novo cadastro</button>
+  <button class="tab-btn" id="tabMeus" onclick="switchTab('meus')">Meus treinamentos</button>
+</div>
+
+<div class="wrap" id="screenNovo">
+  <div class="card">
+    <form id="trainingForm">
+      <label for="operacao">Operação *</label>
+      <select id="operacao" required>
+        <option value="">Selecione...</option>
+        <option>BV EGV</option>
+        <option>BV Intercâmbio</option>
+        <option>BV Méliuz</option>
+        <option>BV Seguros</option>
+        <option>BV Solar</option>
+        <option>CHIMA</option>
+        <option>BEMOL</option>
+        <option>ECAD</option>
+        <option>PAG Televendas</option>
+        <option>Pluxee</option>
+        <option>PMU</option>
+        <option>Sofisa</option>
+      </select>
+
+      <label for="treinador">Treinador responsável *</label>
+      <select id="treinador" required>
+        <option value="">Selecione...</option>
+        <option>Andressa Silveira</option>
+        <option>Camila Roberta</option>
+        <option>Felipe Batista</option>
+        <option>Gleiciane de Sousa</option>
+        <option>Hyara Phernanda</option>
+        <option>Ingrid Tauana</option>
+        <option>Rodrigo Menezes</option>
+      </select>
+
+      <label for="data">Data *</label>
+      <input type="date" id="data" required>
+
+      <label for="status">Status *</label>
+      <select id="status" required>
+        <option value="planejado">Planejado</option>
+        <option value="andamento" selected>Em andamento</option>
+        <option value="concluido">Concluído</option>
+        <option value="cancelado">Cancelado</option>
+      </select>
+
+      <label for="tipo">Tipo de treinamento *</label>
+      <select id="tipo" required onchange="onTipoChange()">
+        <option value="">Selecione...</option>
+        <option>Formação Inicial</option>
+        <option>Reciclagem em Sala</option>
+        <option>Reforço na Operação</option>
+        <option>Carona</option>
+        <option>Feedback</option>
+        <option>Acompanhamento Novatos</option>
+        <option>Acompanhamento no Piso</option>
+        <option>Outros</option>
+      </select>
+
+      <div id="block-outros" style="display:none;">
+        <label for="outrosDesc">Descreva do que se trata *</label>
+        <input type="text" id="outrosDesc" placeholder="Especifique o tipo de treinamento">
+      </div>
+
+      <div class="conditional-block" id="block-inicial" style="display:none;">
+        <div class="cb-label">Dados da Formação Inicial</div>
+        <label for="fi-inicio-trn">Início do TRN</label>
+        <input type="date" id="fi-inicio-trn">
+        <label for="fi-fim-trn">Fim do TRN</label>
+        <input type="date" id="fi-fim-trn">
+        <label for="fi-otj">Data do OTJ</label>
+        <input type="date" id="fi-otj">
+        <label for="fi-alo">Data do Alô</label>
+        <input type="date" id="fi-alo">
+        <label for="fi-operadores-inicio">Operadores no início da turma</label>
+        <input type="number" min="0" id="fi-operadores-inicio" placeholder="Quantidade no início">
+        <label for="fi-operadores-alo">Operadores formados (chegaram ao Alô)</label>
+        <input type="number" min="0" id="fi-operadores-alo" placeholder="Quantidade formada">
+        <label for="fi-nota">Nota de aproveitamento (%)</label>
+        <input type="number" min="0" max="100" id="fi-nota" placeholder="Ex: 85">
+      </div>
+
+      <div class="conditional-block" id="block-reciclagem" style="display:none;">
+        <div class="cb-label">Dados da Reciclagem em Sala</div>
+        <label for="rc-tema">Tema do TRN</label>
+        <input type="text" id="rc-tema" placeholder="Ex: Tratativa de tickets">
+        <label for="rc-total">Total de Treinandos</label>
+        <input type="number" min="0" id="rc-total" placeholder="Quantidade">
+        <label for="rc-carga">Carga Horária (horas)</label>
+        <input type="number" min="0" step="0.5" id="rc-carga" placeholder="Ex: 4">
+        <label for="rc-inicio">Início</label>
+        <input type="date" id="rc-inicio">
+        <label for="rc-fim">Fim</label>
+        <input type="date" id="rc-fim">
+        <label for="rc-nota">Nota de aproveitamento (%)</label>
+        <input type="number" min="0" max="100" id="rc-nota" placeholder="Ex: 85">
+      </div>
+
+      <div class="conditional-block" id="block-reaval" style="display:none;">
+        <div class="cb-label">Acompanhamento pós-ação</div>
+        <label for="reaval-data">Data de reavaliação prevista</label>
+        <input type="date" id="reaval-data">
+      </div>
+
+      <label for="titulo">Título *</label>
+      <input type="text" id="titulo" required placeholder="Ex: Atualização do fluxo de cancelamento - Creliq">
+
+      <label for="descricao">Descrição</label>
+      <textarea id="descricao" placeholder="Detalhes do que foi repassado/orientado..."></textarea>
+
+      <button type="submit" class="submit-btn" id="submitBtn">Enviar cadastro</button>
+      <div class="required-note">* campos obrigatórios</div>
+      <div class="status-msg" id="statusMsg"></div>
+    </form>
+  </div>
+</div>
+
+<div class="wrap" id="screenMeus" style="display:none;">
+  <div class="card">
+    <label for="meus-treinador">Selecione seu nome</label>
+    <select id="meus-treinador" onchange="loadMeusTreinamentos()">
+      <option value="">Selecione...</option>
+      <option>Andressa Silveira</option>
+      <option>Camila Roberta</option>
+      <option>Felipe Batista</option>
+      <option>Gleiciane de Sousa</option>
+      <option>Hyara Phernanda</option>
+      <option>Ingrid Tauana</option>
+      <option>Rodrigo Menezes</option>
+    </select>
+  </div>
+
+  <div id="meusLista" style="margin-top:14px;"></div>
+</div>
+
+<script>
+// ATENÇÃO: troque pela URL gerada ao publicar o Google Apps Script como Web App.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz92qDlgVYxG-q6PbGIwQ6YKsElojZI97AN4LTCEmLolNgUnKTGVZz5zjFG0rxOUnMMPQ/exec";
+
+function switchTab(tab){
+  document.getElementById('tabNovo').classList.toggle('active', tab==='novo');
+  document.getElementById('tabMeus').classList.toggle('active', tab==='meus');
+  document.getElementById('screenNovo').style.display = tab==='novo' ? 'block' : 'none';
+  document.getElementById('screenMeus').style.display = tab==='meus' ? 'block' : 'none';
+}
+
+function statusLabel(s){ return {planejado:'Planejado', andamento:'Em andamento', concluido:'Concluído', cancelado:'Cancelado'}[s] || s; }
+
+async function loadMeusTreinamentos(){
+  const treinador = document.getElementById('meus-treinador').value;
+  const wrap = document.getElementById('meusLista');
+  if(!treinador){ wrap.innerHTML = ''; return; }
+
+  wrap.innerHTML = '<div class="my-loading">Carregando...</div>';
+
+  try{
+    const url = `${SCRIPT_URL}?action=list&treinador=${encodeURIComponent(treinador)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if(data.result !== 'success'){
+      wrap.innerHTML = '<div class="my-empty">Erro ao carregar registros.</div>';
+      return;
+    }
+
+    const registros = data.registros || [];
+    if(!registros.length){
+      wrap.innerHTML = '<div class="my-empty">Nenhum treinamento cadastrado por você ainda.</div>';
+      return;
+    }
+
+    wrap.innerHTML = registros.map(r => {
+      const isFormacaoInicial = r['Tipo'] === 'Formação Inicial';
+      const operadoresFields = isFormacaoInicial ? `
+        <div class="my-op-fields">
+          <div>
+            <label class="my-mini-label">Operadores início</label>
+            <input type="number" min="0" class="my-num-input" value="${escapeHtml(r['FI - Operadores Início'] ?? '')}"
+              onchange="updateField('${r['ID']}', 'FI - Operadores Início', this.value, this)">
+          </div>
+          <div>
+            <label class="my-mini-label">Formados (Alô)</label>
+            <input type="number" min="0" class="my-num-input" value="${escapeHtml(r['FI - Operadores Alô (Formados)'] ?? '')}"
+              onchange="updateField('${r['ID']}', 'FI - Operadores Alô (Formados)', this.value, this)">
+          </div>
+        </div>` : '';
+
+      return `
+      <div class="my-card">
+        <div class="my-top">
+          <div class="my-title">${escapeHtml(r['Título'] || '(sem título)')}</div>
+        </div>
+        <div class="my-meta">${escapeHtml(r['Operação'])} · ${escapeHtml(r['Tipo'])} · ${formatDateBr(r['Data'])}</div>
+        <select class="my-status-select" onchange="updateField('${r['ID']}', 'Status', this.value, this)">
+          <option value="planejado" ${r['Status']==='planejado'?'selected':''}>Planejado</option>
+          <option value="andamento" ${r['Status']==='andamento'?'selected':''}>Em andamento</option>
+          <option value="concluido" ${r['Status']==='concluido'?'selected':''}>Concluído</option>
+          <option value="cancelado" ${r['Status']==='cancelado'?'selected':''}>Cancelado</option>
+        </select>
+        ${operadoresFields}
+      </div>`;
+    }).join('');
+
+  }catch(err){
+    wrap.innerHTML = '<div class="my-empty">Erro ao carregar registros. Verifique sua internet.</div>';
+  }
+}
+
+function formatDateBr(iso){
+  if(!iso) return '—';
+  try{
+    const d = new Date(iso);
+    if(isNaN(d)) return iso;
+    return d.toLocaleDateString('pt-BR');
+  }catch(e){ return iso; }
+}
+
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function updateField(id, nomeColuna, novoValor, el){
+  el.disabled = true;
+  try{
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'update', id: id, campos: { [nomeColuna]: novoValor } })
+    });
+  }catch(err){
+    alert('Erro ao atualizar. Tente novamente.');
+  }finally{
+    el.disabled = false;
+  }
+}
+
+function onTipoChange(){
+  const tipo = document.getElementById('tipo').value;
+  document.getElementById('block-inicial').style.display = tipo === 'Formação Inicial' ? 'block' : 'none';
+  document.getElementById('block-reciclagem').style.display = tipo === 'Reciclagem em Sala' ? 'block' : 'none';
+  document.getElementById('block-reaval').style.display = (tipo === 'Reforço na Operação' || tipo === 'Feedback' || tipo === 'Acompanhamento Novatos' || tipo === 'Acompanhamento no Piso') ? 'block' : 'none';
+  document.getElementById('block-outros').style.display = tipo === 'Outros' ? 'block' : 'none';
+  document.getElementById('outrosDesc').required = tipo === 'Outros';
+}
+
+document.getElementById('data').value = new Date().toISOString().slice(0,10);
+
+document.getElementById('trainingForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  const statusMsg = document.getElementById('statusMsg');
+  statusMsg.className = 'status-msg';
+  statusMsg.style.display = 'none';
+
+  const tipo = document.getElementById('tipo').value;
+  const payload = {
+    operacao: document.getElementById('operacao').value,
+    treinador: document.getElementById('treinador').value,
+    data: document.getElementById('data').value,
+    status: document.getElementById('status').value,
+    tipo: tipo,
+    titulo: document.getElementById('titulo').value.trim(),
+    descricao: document.getElementById('descricao').value.trim(),
+    outrosDesc: tipo === 'Outros' ? document.getElementById('outrosDesc').value.trim() : '',
+    fi_inicio_trn: tipo === 'Formação Inicial' ? document.getElementById('fi-inicio-trn').value : '',
+    fi_fim_trn: tipo === 'Formação Inicial' ? document.getElementById('fi-fim-trn').value : '',
+    fi_otj: tipo === 'Formação Inicial' ? document.getElementById('fi-otj').value : '',
+    fi_alo: tipo === 'Formação Inicial' ? document.getElementById('fi-alo').value : '',
+    fi_operadores_inicio: tipo === 'Formação Inicial' ? document.getElementById('fi-operadores-inicio').value : '',
+    fi_operadores_alo: tipo === 'Formação Inicial' ? document.getElementById('fi-operadores-alo').value : '',
+    fi_nota: tipo === 'Formação Inicial' ? document.getElementById('fi-nota').value : '',
+    rc_tema: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-tema').value.trim() : '',
+    rc_total: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-total').value : '',
+    rc_carga: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-carga').value : '',
+    rc_inicio: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-inicio').value : '',
+    rc_fim: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-fim').value : '',
+    rc_nota: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-nota').value : '',
+    reaval_data: (tipo === 'Reforço na Operação' || tipo === 'Feedback' || tipo === 'Acompanhamento Novatos' || tipo === 'Acompanhamento no Piso') ? document.getElementById('reaval-data').value : '',
+    timestamp: new Date().toISOString()
+  };
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Enviando...';
+
+  try{
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors', // Apps Script Web Apps não retornam CORS headers por padrão
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
+    });
+    statusMsg.textContent = 'Treinamento cadastrado com sucesso!';
+    statusMsg.className = 'status-msg success';
+    document.getElementById('trainingForm').reset();
+    document.getElementById('data').value = new Date().toISOString().slice(0,10);
+    onTipoChange();
+  }catch(err){
+    statusMsg.textContent = 'Erro ao enviar. Verifique sua internet e tente novamente.';
+    statusMsg.className = 'status-msg error';
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'Enviar cadastro';
+  }
+});
+</script>
+</body>
+</html>
