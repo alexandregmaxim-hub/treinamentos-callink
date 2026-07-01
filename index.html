@@ -1,197 +1,536 @@
-/**
- * APPS SCRIPT v4 - Treinamentos Callink
- *
- * COMO ATUALIZAR:
- * 1. Extensões > Apps Script > apague tudo e cole este código.
- * 2. Salve (Ctrl+S).
- * 3. Implantar > Gerenciar implantações > lápis > Nova versão > Implantar.
- *    A URL permanece a mesma.
- */
 
-const SHEET_NAME        = 'Treinamentos';
-const SHEET_PART        = 'Participantes';
-
-const COLUNAS = [
-  'ID', 'Timestamp', 'Operação', 'Treinador', 'Data', 'Status', 'Tipo',
-  'Título', 'Descrição', 'Outros - Descrição',
-  'FI - Início TRN', 'FI - Fim TRN', 'FI - Data OTJ', 'FI - Data Alô',
-  'FI - Operadores Início', 'FI - Operadores Alô (Formados)', 'FI - Nota de Aproveitamento (%)',
-  'RC - Tema TRN', 'RC - Total Treinandos', 'RC - Carga Horária (h)', 'RC - Início', 'RC - Fim',
-  'RC - Nota de Aproveitamento (%)',
-  'Data de Reavaliação Prevista'
-];
-
-const COLUNAS_PART = [
-  'ID Participação', 'ID Treinamento', 'Treinador', 'Operação',
-  'Tipo Treinamento', 'Título Treinamento',
-  'Data Sessão', 'Matrícula', 'Timestamp Registro'
-];
-
-// ---- Helpers ----
-
-function getSheet_(name, colunas) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(name);
-  if (!sheet) {
-    sheet = ss.insertSheet(name);
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cadastro de Treinamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F6F5F1;
+    --panel: #FFFFFF;
+    --ink: #1F2421;
+    --ink-soft: #5B635E;
+    --ink-faint: #8C928C;
+    --line: #E6E3D9;
+    --accent: #2F6B4F;
+    --accent-dark: #1E4A36;
+    --accent-soft: #DCEAE1;
   }
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(colunas);
-    sheet.getRange(1, 1, 1, colunas.length).setFontWeight('bold');
-    sheet.setFrozenRows(1);
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'DM Sans', sans-serif; font-size:15px;
+    min-height:100vh; padding:0 0 60px;
   }
-  return sheet;
+  .topbar{
+    background:linear-gradient(135deg, var(--accent), var(--accent-dark)); color:#fff;
+    padding:26px 20px 30px; text-align:center;
+  }
+  .topbar .mark{width:42px; height:42px; border-radius:11px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; margin:0 auto 12px;}
+  .topbar h1{font-size:19px; margin:0 0 4px; font-weight:800;}
+  .topbar p{margin:0; font-size:12.5px; opacity:.85;}
+
+  .wrap{max-width:520px; margin:-16px auto 0; padding:0 16px;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px 20px; box-shadow:0 8px 24px rgba(31,36,33,.06);}
+
+  label{display:block; font-size:11.5px; font-weight:700; color:var(--ink-soft); margin:16px 0 6px; text-transform:uppercase; letter-spacing:.03em;}
+  label:first-of-type{margin-top:0;}
+  select, input, textarea{
+    width:100%; font-family:inherit; font-size:15px; padding:12px 13px;
+    border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink);
+    -webkit-appearance:none; appearance:none;
+  }
+  select{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235B635E' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 13px center; padding-right:36px;
+  }
+  textarea{resize:vertical; min-height:80px;}
+  select:focus, input:focus, textarea:focus{outline:2px solid var(--accent); outline-offset:1px;}
+
+  .conditional-block{background:var(--bg); border:1px dashed var(--line); border-radius:11px; padding:6px 14px 14px; margin-top:16px;}
+  .conditional-block .cb-label{font-size:11px; font-weight:800; color:var(--accent-dark); text-transform:uppercase; letter-spacing:.04em; padding-top:14px;}
+
+  .tabs{display:flex; gap:8px; max-width:520px; margin:-16px auto 16px; padding:0 16px;}
+  .tab-btn{
+    flex:1; background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:11px;
+    font-family:inherit; font-weight:700; font-size:13px; color:var(--ink-soft); cursor:pointer;
+  }
+  .tab-btn.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+
+  .my-card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px;}
+  .my-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;}
+  .my-title{font-weight:700; font-size:14px;}
+  .my-meta{font-size:12px; color:var(--ink-faint); margin-bottom:8px;}
+  .my-status-select{font-size:13px; padding:8px 10px;}
+  .my-empty{text-align:center; color:var(--ink-faint); padding:30px 10px; font-size:13.5px;}
+  .my-loading{text-align:center; color:var(--ink-faint); padding:20px; font-size:13px;}
+  .my-op-fields{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line);}
+  .my-mini-label{display:block; font-size:10.5px; font-weight:700; color:var(--ink-faint); margin-bottom:4px; text-transform:uppercase; letter-spacing:.03em;}
+  .my-num-input{padding:8px 10px; font-size:13px;}
+  .filter-pill{background:#fff; border:1px solid var(--line); border-radius:20px; padding:6px 14px; font-family:inherit; font-size:12px; font-weight:600; color:var(--ink-soft); cursor:pointer;}
+  .filter-pill.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .part-btn{background:var(--accent-soft); color:var(--accent-dark); border:none; border-radius:7px; padding:6px 12px; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; margin-top:10px; display:inline-flex; align-items:center; gap:5px;}
+  .part-btn:active{background:var(--accent); color:#fff;}
+
+  .submit-btn{
+    width:100%; background:var(--accent); color:#fff; border:none; padding:15px; border-radius:10px;
+    font-family:inherit; font-weight:700; font-size:15.5px; cursor:pointer; margin-top:24px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .submit-btn:active{background:var(--accent-dark);}
+  .submit-btn:disabled{opacity:.6;}
+
+  .status-msg{
+    display:none; margin-top:16px; padding:13px 15px; border-radius:9px; font-size:13.5px; font-weight:600; text-align:center;
+  }
+  .status-msg.success{display:block; background:var(--accent-soft); color:var(--accent-dark);}
+  .status-msg.error{display:block; background:#F4DFD8; color:#B5442E;}
+
+  .required-note{font-size:11.5px; color:var(--ink-faint); text-align:center; margin-top:14px;}
+
+  .spinner{width:14px; height:14px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAB8CAYAAADThI02AAAQAElEQVR4Aex9C3wU1fX/OTO7SQgoCIgv9Nf6t5JdlD7QPqytEZIAolaLqNS3bamSBKy1xba0rv5K66stkgQstorSJ/hqEZFNwFhrbVX8t4q7AXy/KoiARRKS3Z3z+x5AJNmZzW6yeWxy93PO3plz7r3n3O+dPXPnzsxdi8zHIGAQMAjkCAImYOVIRxk3DQIGASITsMxRYBAwCOQMAiZg5UxXdd5RU4NBINcRMAEr13vQ+G8Q6EcImIDVjzrbNNUgkOsImICV6z1o/DcIuCHQR2UmYPXRjjXNMgj0RQRMwOqLvWraZBDoowiYgNVHO9Y0yyDQFxEwAcutV43MIGAQ6JUImIDVK7vFOGUQMAi4IWAClhsqRmYQyDEERIhzhTsDrQlYnUHPlO0DCORuE555Zqz/qei4M56Ojq9+pmH84pzh6Pi7nomMm/3MupKjMkXfBKxMETP5DQK9BAFn0JAZTPwHuFMOvjhXWIguFeYbxZYlz0bG/Q/8TptMwEobKpPRINB7EPhnQ9nHWWgWPBoIzlX6csKiCzNx3gSsTNAyeQ0CvQQBduJHwpVDwDlNLBzQubd0G9HJgJWuGZPPIGAQyCYClu3bjPreB+c0OSRvMBOuEtNrhglY6eFkchkEehUCLx87eCMx3QOn0v6xI2/vIqGoRdbvM3HKBKxM0DJ5DQK9BIFzeVmimXbNJZKZGJ+sRPoYXKvPEX4Ufi7CwOrCEwJ1z2M7bTIBK22o+n1GA0AvQ+Dkoid2nBhYUz3AGXoW7xx4Gu8snJwLHBvUOPmEotVXnBBc82ymkJqAlSliJr9BoJchcNxxy1pOOGF5Y67wSUc+2ZTJvNX+cJuAtT8aZtsgYBDo1QiYgNWru8c4ZxDoGQR6q1UTsHprzxi/DAIGgSQETMBKgsQIDAK5hcDhy98uPHrpS4O7g9VWOuiMXPrGAC9/jvntewcWPyq+dOppm8cErLaImH2DQI4g8LEHXhky6v43Zh/Q4jzsswvquoPV1qj73vqe2naDSQPVqHvfvLLQx8u9/LEGNNW9ve3Ne469/+2T3epIJTMBKxU6HdSZYgaBrkZARyh+x3+dCN8oRKcQyQndwWpLSG7KS/h/rD60bedAH80UpvkkNN7bHzqRhKeRJO4Zde/r8LttLd77JmB5Y2M0BoFei8Cb775zLBNN6zEHmae9te0/n9jffuC+Vw9DAL0UsjQv9/jjDlsXIH/aZAJW2lCZjAaB3oMA27HhCFgH9JxHcoAlMnR/+3HOG4L9VjLspyRmOpxCknYcSjtjSqtGaRDorwj0ULtty/86Ls/+00PmCbbftojf3N++P57YhP1XwGmTOPQchdihND9WmvlMNoOAQaAXIdBw9mGvCtOtcKknVmzYTiK3Rqcc/hrs76PIuUduFZFbiPgdSu+zJuFYS9LLuieXCVh7cDDfBoGcQ2Bj/Ig7yKEpxHwjkVR3C8MWLuOmbHRG/sYNsI1TRt7vkJyNy9WfePvDVSRcyT7nopfPPfx1t3q8ZCZgeSFj5AaB3o7AuZzYMHXk6g1fPeL7G6YcWdktDFvrvzpyDcG2KzzM8uKUkf9YP2Xkj7z9OWLmhnOOqF7/laPedq0jhbBnA1YKx4zKIGAQMAi0RcAErLaImH2DgEGg1yJgAlav7RrjmEHAINAWAROw2iJi9rsIAVOtQaDzCJiA1XkMTQ0GgR5FYFRpxeHB8ZXBXOHjSmYEisaXD+sIaCZgdQQ1U8Yg0AsQGFN2zcBAScUPLZE1Ykm9WPRYLnCcrXpmDgdKKi+mUMjKBMqMMmdSsclrEDAIdB0CY8dO97dI0w+I6QZiHgVLBxPJ8F7CKf1gohHE9Bliua3oifdK4HvaZAJW2lCZjAaBXoMANx7kL2fiq+FRLv+Gh7DIV9CGtCmXG5t2I01Gg0BfQiBYWnEBMYfQpgJwbhPTwEwaYAJWJmiZvAaBHkYgWFYxSZhugRuDwblODi5h/5ZJI0zAygSt7slrrBgEXBHAJPXnRUgXxzvUNUNuCXeS0O0xn7U0E7dNwMoELZPXINBDCOijABiN1MD8MWBXEqK/EFN5r2aSCmH5FgLv6U3xD77z4sqq/7o2xkNoApYHMEZsEOgtCIyZVDkywXYVAtFnvHxiolVs+a6IhqsX9GquralpCNcsaqirrn+1fvEur/Z4yU3A8kLGyA0C3YBAeyaCE749NBaXX2B0NT5F3qeErMroqnk9tqBfCt+yqjIBK6twmsoMAtlDYOwZ0wtF4j9BjVPB7iSy3iEqj9bO3+ieoW9JTcDqW/2ZtdYcN37WIcEJlV/CLfQzi0oqvhYsqbgM2xcGSsvPHjVh5qnHlc04MmvGTEVJCBQXh3xNu/Jnk8h08v68RRZVrq+tfsY7S9/SmIDVDf1ZjINPf+RFJZXfDJRVfBs/+tma6j5uU49TPXXgc2zx9OHB0oqpgZLyK4MlFdcESiu+h7QSd5MuHjVxlj793IFa9xRxLGeGOFKLidx7mWkJbqXfie17iHip5TiPOI41hwizKtRHPqGQdey4K44oKqk4HoH6s0Xjy7+wO8W+ygn67mzpZt+WK4Xku7Bpg91oG7FcEw3X1Lop+6ospwNWrnTKmwPeK8SP/KfMsgi3cjEfwTdqqvu4W/LT131vZ/Tw3Ift5vyC4xFEFhPzAgQUfTbnJqTzcSDfzYn4eR/m60jqkOgIKh9l/eAPjxPM7ZIP+3mOxUcFp4ZUh93cp+Of3jTYtn13ITjXa6Bmi8O7U6Z62/bfXfT4uwd1VyuLSiunoR9vgL0BYDdqEuEfI1j90U3Zl2UfHoh9uY093jYn1sxC7HWm9JK367ftJLT/lJPyWmTZScJ0BaGQZTFpsPIuIZL33zff77gN75p7RNO8M6FtORzG9W+qDkQ6CKzpUCY5Is/erYeoawnBqgz29M8l9C+z3IzFmenmQ+PDbndT9nWZ1dcbaNrXMQQEEbZjJXO6FOavk/0XIld5cs7OSUaPn3EiizMftWjgROJCQov+u8N/U319KO6i7fMiE7D6fBf3kQb28WZgzuzYhGXX4PI+xdwjL/XlJ+a8+eQvm/o4HJ7NMwHLE5p+rAiFhIhTnsGZKFEwJN4tIw/q4x99fAF3++YyyYmeTWWqSyRiVz+/YuE2zzz9QGECVj/o5A40UXA7fUfKckI7Xxz0TsqglrK8Ue5DoLHFX8TEKR4MlbUJosoNa25/a1+hfrphAlY/7fj2ms0WPUTES3A3EynVI32ciP4qzI8g/SPSpbRsGX5H2DPUKQQch/VuYJ5HJRsxyV6+IVzd4KHvg2LvJpmA5Y1Nv9ZEwtUro7VVlxRua/nqjg/8p/mtgkmFBS2TrMHDvhL94vALGmqr/tCvAcpi4/M5vpFIkgMS0zvsODMj4Zp/ZtFcTldlAlZOd1+XOy9r1y6K6STvc+Fbd65dvqgxsizUQqGQmbvKIvTPhW/fjOp+DN4AFrDSK+zIrMjqBTqi1X3DQMAELIBgyCDQ0whEa2seZsuZzEQXk/AlCabTInU1Ga0V1dNt6A77JmB1B8rdasMYy1UEIqsWvBiprf5ttK7qHjNn5d6LJmC542KkBgGDQC9EwASsXtgpxiWDgEHAHQETsNxxMVKDQC4g0O98NAGr33W5abBBIHcRMAErd/vOeG4Q6HcIdE/ACoUsXWxu1PgrxwTHz5gYKC2/KFBWMUMXm1MOlJRfWVRWfglkZwUnVH5JF5/Ttaxp6lRd8qNTnTKm7JqBo0orDteF2fYsolcxJVhScRl8KEdaqQzb02H7PF1MT/+d5PjJV+raR7jD3CnTuVMY/TN27HR/cGooLx0uLg7pmliUzkfr1XfljplUeaCy9ofKUDYJX7W9u6/KZo5Fn5weLKu8XPtHGfut+uhTxVfp8itJdaBeQ30YgS4NWKPKKj6Og+2ywBNb7rbz8ldblm+1WNaDRHw3CdUI03xlYl7AwndBtkwcWWk5iXpxYnWB7YcsCZRWzCrCAawHM7X3wQ9Pl/YtKq08RcuBfx2TXSssonpmXmM5zgpm+hNs3knE1Uh322fhX8H270XooQRbj8ZbrFqUvQP1TNu92iT17U/R37aUNg7Ne0C2bbmvXd6+5cHN/ndvHPmFb+vrJCmBQfD5YtNQ/32NTXmP+ONSqxyT5kcaD8q7HyePYi2sgQfbp+KEcp1s33I/+upRFqcWfXK/iPzGq4+a/XH0UeWiQFn5+bDjvRyLGulB1gCtxxGOpx8FSyt/HiytqAqUVlYXlZbfBp4bLKn8dA+6l3OmcXxk3+fghPLRRWUVt6DyWhxwv4GFC0lkDJEMx7YuDOd2ZlSZnrkHInjoH0VqR05D/nksiXtp63vHYDslBZ/YPCZhJVYyyQpknAf+OvgU8Cf22tYfmdeoDe6S6g8h4rFE9HXUs8S2feFAWeWcPh64Po32Tiam09tloklCfMrAg/3aVyjmTRbJ0ch7Bur8EnJ9dg/Lydg/HSePk4Olld9q9sdWYHs5TiQh6CeDjwXrCNdtNdP9+ohOQJ9+g4SXQBhGXT/ojYErLrsuwnF0N9p0g5BcLUQV8LuciWeCzyI7kfolcxQ09BEC6OuPdjq7pZdSgdLy2eLwwyx0DQn9P9TJ4E6REPtiFG//P8wsW18gRXCigZ0y+FFhDW5BEvlf27b/HCyrmPSRqu9sWcwaqDNpUFovPTNb+gqPuFSssln4AdcQ8UlEneovDZyjUddcJn4QI7UJqK9XkE6BoKHfgzN+cFvayczX6cOibRVm3xuBrAWsQNnM4+It9m+J+GdEdBQ4a8REb0meb0t7FUrM2YSzV7v52qvHXc9jRfgezKVc4q7PXakjooGlOxuALqVhMKgnBCTZIYxkTiSmexC0vta2xu7e13k7i+0fwO7HwUmEK487R7QMw/RIksoIUiCQlYClE+Ukjr69fxps6cGIJCW1QLsdB9c7SPXPHxFoSBcma8S+29l73Ysrq9odOjc5Ozcx8XrU4UYxCN/fY1NeRfoSE70sRG9CrrZVj81UJMNZrFv72kjLsljbrw0HHLQ/q6ynWPtjJ4x/ANYVNtNaewt9OgJ9+8tAWXkpyvUY7Wz2Xwg/znZ3QNb6yLmlvp8uc+yOSXrSTgesYFn55zBR/muYOw7sSfgVbCbmP7PQdzEKOpssGY/IdCrKFtvinIr9EhGazCJ6dpyN/HcJ8dNEvAUHYT2hEDglvVq/eJdDEkYmHTEgeNETsLeImWcJ8xS2uMyx7GIW+xS/zcU+H5+ScBKnqG1iOhc8F2X/AdaAisSNZLgjfH1gwlWHuWlzUWbFaQUJXyIslwkY25cC7ukk4hX8u6KZzah0HWzeyUIz9/bXJGFrAuvcGsm5KgcvIubnkFcDGpJkwvEygoivH1N2BVLq9o/O4TKxXgrqFEVb+++jTdevCy94o63C7LePQKcCVtHEqz4mwrpovk6UelnbJkxVlvBEHjzs3Ehd9a36Znp0Vc2z+oJnw+qaDevqy47+cQAAEABJREFUFkR1v6Guuj5SV7M0Wlt9c0Nt9dcLYnaZZVFJXsyni8h51d9KnuezlrLINNaAOKBwUqSu+luRcNX8hnDV8siqqqfWP3Lb+kjd/NefW1n1pvLG1QtfVtvRcPWD4Dm+vMRpQowfLP2LPD566SFOQgOrR47cEq9bU/WSvnDbEK65W1m3C7fG7kZg0NFv1zZGREfOy4jpfNuxS6J1Nd9An1Xt7a/HG8Lz/x4JV6+J1tY8oHLwt/wUK0Vg/SbtCVzu/gl9vsXxn+uu7Drp7runwj+gPfO3SYbwW7ij4aRhelMoSWcE7SOQVsByq+aYSZX5HI/9CLrPgr3oBZwdL2g4afhVkbqq/797LSWvnMly+Vf9vO0vrKr6t6bJaneJBqEIgl5kVc0L6/9ys/4Y3DN6SJ9fsXCbLk5nJ/gcYqrzyKbi83Y/K6ZbfZA35Q3UyWzuwqZhgE24i2ydw0OGX4iTxYPrVt+mUwPSnk1dP0oDqyScqTg5PeqRny2W848umT7YQ98l4gMPiE8ToXPcK5e/M/t+QaGQXgG4ZzHSlAh0OGDlxeVMYtbHDtwN6NnPkotxdlyZix2kow5x6Go07hVwEmGUNZok9qkkhRGkhYCQ/LpZWqbi5BDO8ES2r34dnRNZ34HgdXASiciYAvIdn6ToIoE+dAyb16J6t0vBrcQUiq6a1/WjVjjQV6lDAUtHFkI8E6C43w5nekccmaWXWsiTs4RL1OcxQrzHowGFmC/7nIfOiNtBgImeeblu0fvtZGtXrSN31PU714zMB4hlneiqy7LwY8WXFiQsS4OVPlbjVntNNFyTasTuVsbI2iDQoYDlJGITicTrxyoYmdyGH7tOlLcxl3u7nHB0vuHDu2itGsDCx2P02CEMW1XUm3a6yRfM5WQNN4ctneP8r5vruDzrlhFWQd7A8zBvdZ6bD5DVx3xchVTAhjqBQMYHjc5dYWirHeP3sLs2z4rf6aHLObH48l+C06+CXYiPDNZvLnRRGFE3IhC3ZSPMuV4WMvFRuyfCkaGrSP8EFTeVdHSlb3G0MoMItVmIQy+urHq3lcLsdAiBjANWvkNFTPQFD2siwnfrpKiHPufEA7bs3IH5Kn1Wy8V3GerLc0zAckGmO0Xxph07cBLVZ/pczMqwg4buKnBRZEWkJ3Dcyf6+EBW5VCgW8W2Yp3vMRWdEHUDAyrSMI/JFlDkY7Eav+xxa6abIVdnatYviwux+SUhU4JCVdFbN1bbmqt/DduQlcDkWc/VfZEA8nt9lAQuWzxFiveJIMo8Te9jOiy9MUvQaQe45klnACoUsHBheoytMa9E/1g17x+PyKffA2esxbmhxy97tVokQ+WNk+VoJzU63I9B09OGIDR5mLfYlYrssD22nxMEJM47BJYW+fuN28+ltXG2E9DGZThkxhVshkFFHHv/0psGISoFWNey/w/QkLVumz9fsL+2t26xL1uj8hi4Bou9+6bYO8YvbrPfEgtsIlPxBwGInkfD+sSQXMZLuRgCnm64wqceOOPZs1B0Et6UEzP48Wlf1j7YKs985BDIKWC2JvBFE7LX2UBPmetZRL/3oShKjx884MVBSeXGgrOIn4MW6/tIBg2IPx2XXqsZd+asGDYo9lBeXP2/yb1laVFpxZ6C04qZgSUUlgrTXrepe2lrjVlcjIO+/+1UcFxe42cGJbEXcZ+nram5qI+sEAhkFLMuJHwJbGGXhuy0xvZ+wfR6T020zd8++jpaCJTNOLiqruCXeYocdywoTy2Jc1v4QfDG8mAwuFiLMy8nJGCqNw7YuT3I2ti+D7nvCNF+Yi7Hdhsxuf0XgE+OvPJr09Rsit0vB19mS63FX0PUxi/6KWbbanVHAEscaDsOuk8wstB0TOtuh7w3EgbLyL/vjskTYegi+XQOnTgAPATM4U+pImUxtmPw5gMDYsdP9tmXpi81uz3fFiOmmXH9gujd3g5WRc0wHIr8NTiKMTD5o5Kb2F9lLKpldgV764VLuepwB70fNU8HuI0IoDBkEMkWgcVjeV5n4QtdyQqsK81sWu+qMMCsIZBSwWBy3IfBeR3jXIOvAtNYs2lsg64kuY4xLv1+h4h+Bh4HbIwcZdFmTnbRn1QBdj6sFMpUjMWQQ2I0ANdp+IdwlZ6IzIRkITiam4R/sytNRfLLOSLKCQEYBiyxGf3nYFcEgy0PXDeKi8eXDbNs3H6Z0VIXEldTHV3AH514SmgOPLxLiMxGdMG9llWH7NLTwLKQX4jJyJob3cxHI7sTkal97VMMVHCP0RqAwEWMELAfHzq9wXLzjkfPzOH6uLW5zl5nMJ2sIZBawRFo8LTPlNdrNrpeLnmWypdAzn2V9F9Xhzg2+XUiI/k1MFWL7xh0aO3hatK56bkNd9e8baqvC62urn9Bb0Nh+TFeXQPqHSF11VTRcPSdaV/N1BLc1LlUaUT9EIBqu+Ss5chOa7no1gRPd5ZvytkyB3lAXIGBlVCeTLleLAYlrqUKrqTnPVdPFwlFPbj0Fo6DpHmbU37stsc6MhqsXNDwy79X6+pDrweZRnogtrYPMxyCgCPitAXcgvRfsRgNxgrtu1MRZo9yURtY5BDIKWOKwvqIS8zB5oFVQOMhF16UivWtjJZxvwYj+NRSSJPpTzMczI3XzXV+OTcptBAaBdhB4LnzrTse2Q8gWAbtRwHYSP9aHkd2URtZxBDIKWBbxZpjSiWkkSTTEjrV4vWOYlDlbgsZhBaNwqVfsXp+8aovzv+aZGHd0jLTjCOhS28x8HWrQqw4krQnzo1Mbd/n1Wb7WCrPXKQSsTErHnZgGLK+/0Rrk2Kz/Q5hJlZ3Oi7l+fb5qhFtFTPzQuroFUTedkRkEOotAZPA7DwjT7R714LYiXxucUJlqCXGPokbshUBGAavF2fUeKnoF7EY2C2nwcNN1nYxlNCpncFvSdxr/2lZo9rsWgX5V+7JlCV/CvhVtfgycRDgoR+K24vX6bGCS0gg6hEBGAUv/RouZnvWyJMRf/FTxVd35HArjjs1hHv7sJItf89AZsUEgKwjoH2c4RD9EZa5rtbPIhFiLVQk94he+DXUKgYwCllrCxPvfkOrDlkiS6Phd/kT3DYGnTrUwf+X6qhA8iyXi8R5/8h5+GOrjCOhjMWii16MOzMSzikorS5HHUCcRsDItb4v1DMpsALvRQIvlEr1z56bMumz0aEwh4ELUvWIfWXaPPGbh7o6R9mUE/FygqzMs82jjUCa5YcykypEe+twU94DXGQcsHQIzkS767+quOHJG09C8Sa7KbAtDIYzG2eufVwqZ2etyMduedKa+fF+c/J2pwK2spHyNyq2EkXUGAX3UQRzRRx1e8Kjnc/G4zO62k7mHE7kuzjhgaYPZ4j8hdb1mJ+YDHKIbuuvBOSHnDfjiRn6c1T7npuhumeXPx0gQN7rdDQ/hvLwD3FXtSNlzdEnE1qFEhHMLmU83IaD/k4hevo72vJdKbT9CdHnjML95Cr4tMBnsdyhgvbCq6jkm/oOXHSb6pB2PLywaX36sV56sycXSRQPdn1wXOiswrvx/smargxUN9jWrf00exYdbJMd46FKKMZ/YiB+H64O8+HEUfar4KrNSRUoEs69sOGjTg6jV61GHQha+7tiyCrc/rEAxQ+0h0KGAhUol5sRrkGqwQJJMwnwqW/T7QFm5TjYihiXnyYrEZz+Lyr2eYh9NtjVnTNk1A7Niq4OVrC3Y1kxCrV+Y/aiuAeRwhy6hcdm3lZh3fFTVR1sYXQaa7UT3P2bykQv9c2vZsoTfStyKu4OPugGgJxJbyDwF7wZOGrKOBizauHrhy8x8Pc7wrj+YPbZ5LAn/sai0fF6wpPLTGV+/h0KWLhkzqrTCa1lmanhk3msO04o99ty+5bKY7LpV63HTpiXD0ZdWPq9MOIhxoEa91MR0XlHZzJM89R6KFo5tgsprlddBYknl0SXTzSgLIHUn6d/cOZY9BzbfBrvROTub8i93UxhZagQ6HLC02shJw+4n4puISC95kLgS7pDwTIflkcaheX8KllXOLCqpKNbLxcCEqw5DOkw5WDzj0KKJV31s9ITKTwbHz5io+QJPvLfYtn2P2iRzUwQ7TGORvozq9cyVDa+uQD3LA6UVs2D7+OMnX3mQLp9MU6eqDgM0hAwER7Wh738dWzx9eKB05idGTZh5qpYhoYyDCWy2IlwKPAGB12tNhzPJwkBp+WmjzvyezmepT8i+m3ivn7t39v96uW6R3nB4cn/Z/tuo5PR8K29+cHxlUP80YX/d3jqRpZXU7GQJgYbw/L+z0I2ozu2S3U8ss4Nl5b1ijhU+5gx1KmBRKOQ0xT/4OTPp075uHbMPCPwy9PWZs0XkNuRfwRbXUyL2KNvWGmXyW49yIv6Y48hqsawHNR+RXIQKPiHEpTuH+D+ObVdqqKt+Xlh+CmWq564+Df082F4db7FX++OyPPj+IQigFb8tKilfEnhiy++ahvrva9yVt9L2560hch61HEfvhs5DudHgTlEzNz+NCp4Cu5PIGATGP9pNjSsDZRWLi8oq5gdKKmoQMH9XtH3ELBRicBIBmwcg1MCFJIks1HmxY8kq2b7lgWBJxa8w2r1N08C2Q36HkWunA3GSRSPYh8CAAS2/wfG2jGifaN8GOnOkCN8QnPDtofuEZqNdBDoXsFD9q/WLd7XYHMIP5/vY1Vd3kLRLhchxGDGPwiUlfqgyRoh0IvIoyHWl0LYPgx7KNn0GOk8a+F7sLiH5GTKkClpQ08H40uBVKkJTwF9j5gsgO1+Iz0D6ZbCu130EUvUTSedJR0Owo/N+XqMsAh4HiP4hhtDFODtXEtMMIprGxF/ByM91tdeBW5v/jjxeS51ARaiG9Pmf04RpOuqaqSmE52H782Q+XYbA2uWLGkWsEAx4PepQShKbCT2DDaWBgJVGnnazvLiyqrmhtuoXGOZOQ+Z6sL7HhyRrZDPxJ1PVtnbtotjArbGfYaSlo5HXU+XNlo6J7Hzxcbr1DXiv+c8I0Bq0nHTLaD4YGNG0w6fr6etuK9Z2Yw5vLpFo4Gqla3/H0RNE+9lMjg4jEK2dv1GEf4x+d5vr1dnRSkxTlHXYQD8rmJWAtRcziYZratnS50zkClyKPA6592gCygxIUJ+utcWpyuiPtyFcs8hxEjpS0lvLXpOeqappTwdfZAdGKC8hY73li+1AmhapfxyXG5AZAYa8LuOgbk0YdR1I+aTtb63Yu7c+XP2KLfIN7D4MTjsYMvEIXNZ7HwNCrjohdpXDdmvCLxUCBnc5wYirTyovyPcjScsFr3xe8rQqbTjonT8T80KPzEOZ6SfBkpnm5OEB0P5i107eP0Om25FVv9wara35dTO1nIER11kofzOCjQYvDR7tXa4hOzn40kD3Fo6SJ5ioGqeh8zFk08s9ga5dWr964XPRLw4vZ4dLmVlHXPejrgYU3A5OdYMA6n0Ek7QTe/qA7L/QhgexfTMLfV0se2IiHj8l5pawRgoAAARaSURBVOPL9I4Q5GlTpH7BB9Ehm64nh88h4qVEpPWrLWx6kl/EV+CphUKX0fHlJS7Embxi72ir/f/FYx4wdvnbeuMBNbSmgiFxh5heBuB6F1LvRr6LHJqiX+SlQbK9PZ/JEdZ+1GkCxVH7Xlm3t1pkaYoqO08DXn5b4OdW1KR1qk1917VJ9yHfEm9KtNvnlv7JBJH6hyLobRQG7dkWamrco4eoA4S7xH6O/xwlfwvWu8WvAVt9zGU3pjByqFiOeaAU4LRHWQ9YHxrUORsdcUVrq2dz3DmNyCrGj/QMIb4MP6hrmehnxDwPw5X5TPJzJr6BmK5m5otx9E1myylODCicFKmtrozU1SxdX1utAe/D6ttPQyEnsroqEglXzS/c2nK+WL5xDlEpbExloitxSM4hvcO5zwfGJS3Nhe3vqx7peWzxJMe2TxVHSgq3tZyrbYnUVd+ld4A2rLn9Lb0Upo58cABHV1fV8ZBhF9nijEdA/hox/wg+LUB1dxPTPeA7sP9L8Bz4U+4UFLwGXUp6fsXCbdG6moX5Mf9k+DxRhKczE+5U8a9R3z3AeTGxnun5JiH5jiNyC0Z9rj9mbVt+zHcV2b4vwcdTia1xmortOxmBccba5Ys0IKT0RwoH1FoWo33ORJy8zlRWTCEbt8tp1hsaKcunq9Q22OzMxk2SU0VoshCfyUynk3AJkXXhCBqxpb26Dk0c/D58KxdhnEjkEpyYLsdxegl4ClsyY/Dm5u3t1ZFKrye2mI+/gcBVDAyLHcsuRr2nJpiKE07ilERLyxKUZ7ChFAhYKXRZU+0eVeBaXn+kmOtaHK2tuQmB6AfRcNW3G2prZkVqa66J1FZdFw1X/xIB5ne461cfWbXgxfV/uTnty61UzuKAjkVXzfsPgt4zsPFgpLb69mhd9dxobdW1H/lQ9R3o5sD2japHel9kVdXjurJkw+qa97SOVDY6oossC7XoyCiCgAw/fgKfyqO11ZfBj0vB07F/NXgu/FmWCRb/qp+3HT4/2VBXdUckXP19tPObqO/SSG3N5bAzA/vXAvdfAA991EK8fN9dzyPzXlUfo+H56zRtwL4GRpTxLAfdblKfX1hV9e9I3YK/RTFdoBwBpip7uW73Ixm782XhS9aFF7zxwuoFT6Pf6nGMhdHuNfrHIlEcd/X1oXh7NjQPfHsKmN0fra1ZEsGJSVPwA5FwzT+z0f96EngufPtmxVCPq8iqmhc2hKsb9JnGDfWLNKi2i2l77ejr+m4JWH0dxCy3Tw9a5SxXS1qncrbrzWZ9pi6DQEoETMBKCY9RGgQMAr0JAROwelNvGF8MAgaBlAiYgJUSHqM0CBgEugqBjtRrAlZHUDNlDAIGgR5BwASsHoHdGDUIGAQ6goAJWB1BzZQxCBgEegQBE7B6BPbOGzU1GAT6IwImYPXHXjdtNgjkKAImYOVoxxm3DQL9EQETsPpjr5s25xYCxtt9CJiAtQ8Ks2EQMAj0dgT+DwAA//91EveTAAAABklEQVQDAKRSotrhZPpDAAAAAElFTkSuQmCC" alt="Callink" style="width:130px; margin:0 auto 14px; display:block; filter:brightness(0) invert(1);">
+  <h1>Cadastro de Treinamento</h1>
+  <p>Qualidade &amp; Treinamento</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tabNovo" onclick="switchTab('novo')">Novo cadastro</button>
+  <button class="tab-btn" id="tabMeus" onclick="switchTab('meus')">Meus treinamentos</button>
+</div>
+
+<div class="wrap" id="screenNovo">
+  <div class="card">
+    <form id="trainingForm">
+      <label for="operacao">Operação *</label>
+      <select id="operacao" required>
+        <option value="">Selecione...</option>
+        <option>BV EGV</option>
+        <option>BV Intercâmbio</option>
+        <option>BV Méliuz</option>
+        <option>BV Seguros</option>
+        <option>BV Solar</option>
+        <option>CHIMA</option>
+        <option>BEMOL</option>
+        <option>ECAD</option>
+        <option>PAG Televendas</option>
+        <option>Pluxee</option>
+        <option>PMU</option>
+        <option>Sofisa</option>
+      </select>
+
+      <label for="treinador">Treinador responsável *</label>
+      <select id="treinador" required>
+        <option value="">Selecione...</option>
+        <option>Andressa Silveira</option>
+        <option>Camila Roberta</option>
+        <option>Felipe Batista</option>
+        <option>Gleiciane de Sousa</option>
+        <option>Hyara Phernanda</option>
+        <option>Ingrid Tauana</option>
+        <option>Rodrigo Menezes</option>
+      </select>
+
+      <label for="data">Data *</label>
+      <input type="date" id="data" required>
+
+      <label for="status">Status *</label>
+      <select id="status" required>
+        <option value="planejado">Planejado</option>
+        <option value="andamento" selected>Em andamento</option>
+        <option value="concluido">Concluído</option>
+        <option value="cancelado">Cancelado</option>
+      </select>
+
+      <label for="tipo">Tipo de treinamento *</label>
+      <select id="tipo" required onchange="onTipoChange()">
+        <option value="">Selecione...</option>
+        <option>Formação Inicial</option>
+        <option>Reciclagem em Sala</option>
+        <option>Reforço na Operação</option>
+        <option>Carona</option>
+        <option>Feedback</option>
+        <option>Acompanhamento Novatos</option>
+        <option>Acompanhamento no Piso</option>
+        <option>Outros</option>
+      </select>
+
+      <div id="block-outros" style="display:none;">
+        <label for="outrosDesc">Descreva do que se trata *</label>
+        <input type="text" id="outrosDesc" placeholder="Especifique o tipo de treinamento">
+      </div>
+
+      <div class="conditional-block" id="block-inicial" style="display:none;">
+        <div class="cb-label">Dados da Formação Inicial</div>
+        <label for="fi-inicio-trn">Início do TRN</label>
+        <input type="date" id="fi-inicio-trn">
+        <label for="fi-fim-trn">Fim do TRN</label>
+        <input type="date" id="fi-fim-trn">
+        <label for="fi-otj">Data do OTJ</label>
+        <input type="date" id="fi-otj">
+        <label for="fi-alo">Data do Alô</label>
+        <input type="date" id="fi-alo">
+        <label for="fi-operadores-inicio">Operadores no início da turma</label>
+        <input type="number" min="0" id="fi-operadores-inicio" placeholder="Quantidade no início">
+        <label for="fi-operadores-alo">Operadores formados (chegaram ao Alô)</label>
+        <input type="number" min="0" id="fi-operadores-alo" placeholder="Quantidade formada">
+        <label for="fi-nota">Nota de aproveitamento (%)</label>
+        <input type="number" min="0" max="100" id="fi-nota" placeholder="Ex: 85">
+      </div>
+
+      <div class="conditional-block" id="block-reciclagem" style="display:none;">
+        <div class="cb-label">Dados da Reciclagem em Sala</div>
+        <label for="rc-tema">Tema do TRN</label>
+        <input type="text" id="rc-tema" placeholder="Ex: Tratativa de tickets">
+        <label for="rc-total">Total de Treinandos</label>
+        <input type="number" min="0" id="rc-total" placeholder="Quantidade">
+        <label for="rc-carga">Carga Horária (horas)</label>
+        <input type="number" min="0" step="0.5" id="rc-carga" placeholder="Ex: 4">
+        <label for="rc-inicio">Início</label>
+        <input type="date" id="rc-inicio">
+        <label for="rc-fim">Fim</label>
+        <input type="date" id="rc-fim">
+        <label for="rc-nota">Nota de aproveitamento (%)</label>
+        <input type="number" min="0" max="100" id="rc-nota" placeholder="Ex: 85">
+      </div>
+
+      <div class="conditional-block" id="block-reaval" style="display:none;">
+        <div class="cb-label">Acompanhamento pós-ação</div>
+        <label for="reaval-data">Data de reavaliação prevista</label>
+        <input type="date" id="reaval-data">
+      </div>
+
+      <label for="titulo">Título *</label>
+      <input type="text" id="titulo" required placeholder="Ex: Atualização do fluxo de cancelamento - Creliq">
+
+      <label for="descricao">Descrição</label>
+      <textarea id="descricao" placeholder="Detalhes do que foi repassado/orientado..."></textarea>
+
+      <button type="submit" class="submit-btn" id="submitBtn">Enviar cadastro</button>
+      <div class="required-note">* campos obrigatórios</div>
+      <div class="status-msg" id="statusMsg"></div>
+    </form>
+  </div>
+</div>
+
+<div class="wrap" id="screenMeus" style="display:none;">
+  <div class="card">
+    <label for="meus-treinador">Selecione seu nome</label>
+    <select id="meus-treinador" onchange="loadMeusTreinamentos()">
+      <option value="">Selecione...</option>
+      <option>Andressa Silveira</option>
+      <option>Camila Roberta</option>
+      <option>Felipe Batista</option>
+      <option>Gleiciane de Sousa</option>
+      <option>Hyara Phernanda</option>
+      <option>Ingrid Tauana</option>
+      <option>Rodrigo Menezes</option>
+    </select>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:14px; flex-wrap:wrap; gap:8px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="filter-pill active" id="pill-ativos" onclick="setPillFilter('ativos')">Em andamento</button>
+        <button class="filter-pill" id="pill-todos" onclick="setPillFilter('todos')">Ver todos</button>
+      </div>
+      <select id="meus-periodo" onchange="loadMeusTreinamentos()" style="width:auto; font-size:12px; padding:6px 10px;">
+        <option value="30">Último mês</option>
+        <option value="7">Últimos 7 dias</option>
+        <option value="90">Últimos 3 meses</option>
+        <option value="">Tudo</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="meusLista" style="margin-top:14px;"></div>
+</div>
+
+<!-- Modal de participantes -->
+<div id="partOverlay" style="display:none; position:fixed; inset:0; background:rgba(31,36,33,.45); z-index:50; padding:30px 16px; overflow-y:auto;">
+  <div style="background:#fff; border-radius:14px; max-width:480px; margin:0 auto; padding:24px;">
+    <h2 style="margin:0 0 4px; font-size:17px; font-weight:800;">Registrar participantes</h2>
+    <p style="margin:0 0 16px; font-size:12px; color:var(--ink-soft);" id="partTreinamentoLabel"></p>
+    <label>Data da sessão *</label>
+    <input type="date" id="part-data" style="margin-bottom:14px;">
+    <label>Matrículas dos participantes *</label>
+    <textarea id="part-matriculas" style="min-height:90px; margin-bottom:6px;" placeholder="Cole ou digite as matrículas separadas por vírgula ou uma por linha. Ex: 12345, 67890, 11223"></textarea>
+    <div style="font-size:11.5px; color:var(--ink-faint); margin-bottom:16px;">Separe por vírgula ou enter. Espaços extras são ignorados.</div>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button onclick="closePartModal()" style="background:#fff; border:1px solid var(--line); border-radius:9px; padding:10px 16px; font-family:inherit; font-weight:600; font-size:13px; cursor:pointer;">Cancelar</button>
+      <button onclick="enviarParticipantes()" id="partBtn" style="background:var(--accent); color:#fff; border:none; border-radius:9px; padding:11px 20px; font-family:inherit; font-weight:700; font-size:13.5px; cursor:pointer;">Registrar</button>
+    </div>
+    <div class="status-msg" id="partMsg"></div>
+  </div>
+</div>
+
+<script>
+// ATENÇÃO: troque pela URL gerada ao publicar o Google Apps Script como Web App.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz92qDlgVYxG-q6PbGIwQ6YKsElojZI97AN4LTCEmLolNgUnKTGVZz5zjFG0rxOUnMMPQ/exec";
+
+function switchTab(tab){
+  document.getElementById('tabNovo').classList.toggle('active', tab==='novo');
+  document.getElementById('tabMeus').classList.toggle('active', tab==='meus');
+  document.getElementById('screenNovo').style.display = tab==='novo' ? 'block' : 'none';
+  document.getElementById('screenMeus').style.display = tab==='meus' ? 'block' : 'none';
 }
 
-function jsonOut_(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
+function statusLabel(s){ return {planejado:'Planejado', andamento:'Em andamento', concluido:'Concluído', cancelado:'Cancelado'}[s] || s; }
+
+let pillFilter = 'ativos';
+let partTreinamentoId = null;
+
+function setPillFilter(val){
+  pillFilter = val;
+  document.getElementById('pill-ativos').classList.toggle('active', val==='ativos');
+  document.getElementById('pill-todos').classList.toggle('active', val==='todos');
+  loadMeusTreinamentos();
 }
 
-// ---- Treinamentos ----
+async function loadMeusTreinamentos(){
+  const treinador = document.getElementById('meus-treinador').value;
+  const wrap = document.getElementById('meusLista');
+  if(!treinador){ wrap.innerHTML = ''; return; }
 
-function criarRegistro_(data) {
-  const sheet = getSheet_(SHEET_NAME, COLUNAS);
-  const id = Utilities.getUuid();
-  sheet.appendRow([
-    id,
-    data.timestamp || new Date().toISOString(),
-    data.operacao || '',
-    data.treinador || '',
-    data.data || '',
-    data.status || '',
-    data.tipo || '',
-    data.titulo || '',
-    data.descricao || '',
-    data.outrosDesc || '',
-    data.fi_inicio_trn || '',
-    data.fi_fim_trn || '',
-    data.fi_otj || '',
-    data.fi_alo || '',
-    data.fi_operadores_inicio || '',
-    data.fi_operadores_alo || '',
-    data.fi_nota || '',
-    data.rc_tema || '',
-    data.rc_total || '',
-    data.rc_carga || '',
-    data.rc_inicio || '',
-    data.rc_fim || '',
-    data.rc_nota || '',
-    data.reaval_data || ''
-  ]);
-  return { result: 'success', id: id };
-}
+  wrap.innerHTML = '<div class="my-loading">Carregando...</div>';
 
-function atualizarCampos_(id, campos) {
-  const sheet = getSheet_(SHEET_NAME, COLUNAS);
-  const values = sheet.getDataRange().getValues();
-  const idColIndex = COLUNAS.indexOf('ID');
-  for (let i = 1; i < values.length; i++) {
-    if (values[i][idColIndex] === id) {
-      Object.keys(campos).forEach(nomeColuna => {
-        const colIndex = COLUNAS.indexOf(nomeColuna);
-        if (colIndex !== -1) {
-          sheet.getRange(i + 1, colIndex + 1).setValue(campos[nomeColuna]);
-        }
-      });
-      return { result: 'success' };
+  try{
+    const url = `${SCRIPT_URL}?action=list&treinador=${encodeURIComponent(treinador)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if(data.result !== 'success'){
+      wrap.innerHTML = '<div class="my-empty">Erro ao carregar registros.</div>';
+      return;
     }
-  }
-  return { result: 'error', message: 'Registro não encontrado.' };
-}
 
-function listarRegistros_(treinadorFiltro) {
-  const sheet = getSheet_(SHEET_NAME, COLUNAS);
-  const values = sheet.getDataRange().getValues();
-  if (values.length < 2) return [];
-  const headers = values[0];
-  return values.slice(1)
-    .map(row => {
-      const obj = {};
-      headers.forEach((h, idx) => { obj[h] = row[idx]; });
-      return obj;
-    })
-    .filter(r => r['ID'])
-    .filter(r => !treinadorFiltro || r['Treinador'] === treinadorFiltro)
-    .sort((a, b) => new Date(b['Timestamp']) - new Date(a['Timestamp']));
-}
+    let registros = data.registros || [];
 
-// ---- Participantes ----
-
-function registrarParticipantes_(treinamentoId, dataSessao, matriculas) {
-  // busca dados do treinamento pra enriquecer os registros
-  const sheetTrn = getSheet_(SHEET_NAME, COLUNAS);
-  const values = sheetTrn.getDataRange().getValues();
-  const headers = values[0];
-  let treinador = '', operacao = '', tipo = '', titulo = '';
-  for (let i = 1; i < values.length; i++) {
-    if (values[i][COLUNAS.indexOf('ID')] === treinamentoId) {
-      treinador = values[i][COLUNAS.indexOf('Treinador')];
-      operacao  = values[i][COLUNAS.indexOf('Operação')];
-      tipo      = values[i][COLUNAS.indexOf('Tipo')];
-      titulo    = values[i][COLUNAS.indexOf('Título')];
-      break;
-    }
-  }
-
-  const sheetPart = getSheet_(SHEET_PART, COLUNAS_PART);
-  const ts = new Date().toISOString();
-
-  matriculas.forEach(mat => {
-    sheetPart.appendRow([
-      Utilities.getUuid(),
-      treinamentoId,
-      treinador,
-      operacao,
-      tipo,
-      titulo,
-      dataSessao,
-      mat,
-      ts
-    ]);
-  });
-
-  return { result: 'success', registrados: matriculas.length };
-}
-
-// ---- Endpoints ----
-
-function doGet(e) {
-  const action = e.parameter.action;
-  if (action === 'list') {
-    const treinador = e.parameter.treinador || '';
-    return jsonOut_({ result: 'success', registros: listarRegistros_(treinador) });
-  }
-  return ContentService
-    .createTextOutput('Script de cadastro de treinamentos está no ar.')
-    .setMimeType(ContentService.MimeType.TEXT);
-}
-
-function doPost(e) {
-  try {
-    const data = JSON.parse(e.postData.contents);
-
-    if (data.action === 'registrarParticipantes') {
-      const resultado = registrarParticipantes_(
-        data.treinamentoId,
-        data.data,
-        data.matriculas || []
-      );
-      return jsonOut_(resultado);
+    // filtro de período
+    const periodo = document.getElementById('meus-periodo').value;
+    if(periodo){
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - parseInt(periodo));
+      registros = registros.filter(r => r['Data'] && new Date(r['Data']+'T00:00:00') >= cutoff);
     }
 
-    if (data.action === 'update') {
-      return jsonOut_(atualizarCampos_(data.id, data.campos || {}));
+    // filtro de status (pill)
+    if(pillFilter === 'ativos'){
+      registros = registros.filter(r => r['Status'] === 'andamento' || r['Status'] === 'planejado');
     }
 
-    if (data.action === 'updateStatus') {
-      return jsonOut_(atualizarCampos_(data.id, { 'Status': data.novoStatus }));
+    if(!registros.length){
+      wrap.innerHTML = `<div class="my-empty">${pillFilter==='ativos' ? 'Nenhum treinamento em andamento no período.' : 'Nenhum treinamento encontrado no período.'}</div>`;
+      return;
     }
 
-    return jsonOut_(criarRegistro_(data));
+    wrap.innerHTML = registros.map(r => {
+      const isFormacaoInicial = r['Tipo'] === 'Formação Inicial';
+      const operadoresFields = isFormacaoInicial ? `
+        <div class="my-op-fields">
+          <div>
+            <label class="my-mini-label">Operadores início</label>
+            <input type="number" min="0" class="my-num-input" value="${escapeHtml(r['FI - Operadores Início'] ?? '')}"
+              onchange="updateField('${r['ID']}', 'FI - Operadores Início', this.value, this)">
+          </div>
+          <div>
+            <label class="my-mini-label">Formados (Alô)</label>
+            <input type="number" min="0" class="my-num-input" value="${escapeHtml(r['FI - Operadores Alô (Formados)'] ?? '')}"
+              onchange="updateField('${r['ID']}', 'FI - Operadores Alô (Formados)', this.value, this)">
+          </div>
+        </div>` : '';
 
-  } catch (err) {
-    return jsonOut_({ result: 'error', message: err.toString() });
+      return `
+      <div class="my-card">
+        <div class="my-top">
+          <div class="my-title">${escapeHtml(r['Título'] || '(sem título)')}</div>
+        </div>
+        <div class="my-meta">${escapeHtml(r['Operação'])} · ${escapeHtml(r['Tipo'])} · ${formatDateBr(r['Data'])}</div>
+        <select class="my-status-select" onchange="updateField('${r['ID']}', 'Status', this.value, this)">
+          <option value="planejado" ${r['Status']==='planejado'?'selected':''}>Planejado</option>
+          <option value="andamento" ${r['Status']==='andamento'?'selected':''}>Em andamento</option>
+          <option value="concluido" ${r['Status']==='concluido'?'selected':''}>Concluído</option>
+          <option value="cancelado" ${r['Status']==='cancelado'?'selected':''}>Cancelado</option>
+        </select>
+        ${operadoresFields}
+        <button class="part-btn" onclick="openPartModal('${r['ID']}', '${escapeHtml(r['Título']||'')}')">
+          + Registrar participantes de hoje
+        </button>
+      </div>`;
+    }).join('');
+
+  }catch(err){
+    wrap.innerHTML = '<div class="my-empty">Erro ao carregar registros. Verifique sua internet.</div>';
   }
 }
+
+function openPartModal(id, titulo){
+  partTreinamentoId = id;
+  document.getElementById('partTreinamentoLabel').textContent = titulo;
+  document.getElementById('part-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('part-matriculas').value = '';
+  document.getElementById('partMsg').className = 'status-msg';
+  document.getElementById('partOverlay').style.display = 'block';
+}
+
+function closePartModal(){
+  document.getElementById('partOverlay').style.display = 'none';
+  partTreinamentoId = null;
+}
+
+async function enviarParticipantes(){
+  const dataVal = document.getElementById('part-data').value;
+  const raw = document.getElementById('part-matriculas').value;
+  if(!dataVal || !raw.trim()){
+    alert('Preencha a data e pelo menos uma matrícula.');
+    return;
+  }
+
+  // separa por vírgula ou quebra de linha, limpa espaços
+  const matriculas = raw.split(/[\n,]+/).map(m=>m.trim()).filter(m=>m.length>0);
+  if(!matriculas.length){
+    alert('Nenhuma matrícula válida encontrada.');
+    return;
+  }
+
+  const btn = document.getElementById('partBtn');
+  const msg = document.getElementById('partMsg');
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
+  msg.className = 'status-msg';
+
+  try{
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        action: 'registrarParticipantes',
+        treinamentoId: partTreinamentoId,
+        data: dataVal,
+        matriculas: matriculas
+      })
+    });
+    msg.textContent = `${matriculas.length} participante(s) registrado(s) com sucesso!`;
+    msg.className = 'status-msg success';
+    document.getElementById('part-matriculas').value = '';
+  }catch(err){
+    msg.textContent = 'Erro ao enviar. Verifique sua internet.';
+    msg.className = 'status-msg error';
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'Registrar';
+  }
+}
+
+document.getElementById('partOverlay').addEventListener('click', e => {
+  if(e.target.id === 'partOverlay') closePartModal();
+});
+
+function formatDateBr(iso){
+  if(!iso) return '—';
+  try{
+    const d = new Date(iso);
+    if(isNaN(d)) return iso;
+    return d.toLocaleDateString('pt-BR');
+  }catch(e){ return iso; }
+}
+
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function updateField(id, nomeColuna, novoValor, el){
+  el.disabled = true;
+  try{
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'update', id: id, campos: { [nomeColuna]: novoValor } })
+    });
+  }catch(err){
+    alert('Erro ao atualizar. Tente novamente.');
+  }finally{
+    el.disabled = false;
+  }
+}
+
+
+function onTipoChange(){
+  const tipo = document.getElementById('tipo').value;
+  document.getElementById('block-inicial').style.display = tipo === 'Formação Inicial' ? 'block' : 'none';
+  document.getElementById('block-reciclagem').style.display = tipo === 'Reciclagem em Sala' ? 'block' : 'none';
+  document.getElementById('block-reaval').style.display = (tipo === 'Reforço na Operação' || tipo === 'Feedback' || tipo === 'Acompanhamento Novatos' || tipo === 'Acompanhamento no Piso') ? 'block' : 'none';
+  document.getElementById('block-outros').style.display = tipo === 'Outros' ? 'block' : 'none';
+  document.getElementById('outrosDesc').required = tipo === 'Outros';
+}
+
+document.getElementById('data').value = new Date().toISOString().slice(0,10);
+
+document.getElementById('trainingForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  const statusMsg = document.getElementById('statusMsg');
+  statusMsg.className = 'status-msg';
+  statusMsg.style.display = 'none';
+
+  const tipo = document.getElementById('tipo').value;
+  const payload = {
+    operacao: document.getElementById('operacao').value,
+    treinador: document.getElementById('treinador').value,
+    data: document.getElementById('data').value,
+    status: document.getElementById('status').value,
+    tipo: tipo,
+    titulo: document.getElementById('titulo').value.trim(),
+    descricao: document.getElementById('descricao').value.trim(),
+    outrosDesc: tipo === 'Outros' ? document.getElementById('outrosDesc').value.trim() : '',
+    fi_inicio_trn: tipo === 'Formação Inicial' ? document.getElementById('fi-inicio-trn').value : '',
+    fi_fim_trn: tipo === 'Formação Inicial' ? document.getElementById('fi-fim-trn').value : '',
+    fi_otj: tipo === 'Formação Inicial' ? document.getElementById('fi-otj').value : '',
+    fi_alo: tipo === 'Formação Inicial' ? document.getElementById('fi-alo').value : '',
+    fi_operadores_inicio: tipo === 'Formação Inicial' ? document.getElementById('fi-operadores-inicio').value : '',
+    fi_operadores_alo: tipo === 'Formação Inicial' ? document.getElementById('fi-operadores-alo').value : '',
+    fi_nota: tipo === 'Formação Inicial' ? document.getElementById('fi-nota').value : '',
+    rc_tema: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-tema').value.trim() : '',
+    rc_total: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-total').value : '',
+    rc_carga: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-carga').value : '',
+    rc_inicio: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-inicio').value : '',
+    rc_fim: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-fim').value : '',
+    rc_nota: tipo === 'Reciclagem em Sala' ? document.getElementById('rc-nota').value : '',
+    reaval_data: (tipo === 'Reforço na Operação' || tipo === 'Feedback' || tipo === 'Acompanhamento Novatos' || tipo === 'Acompanhamento no Piso') ? document.getElementById('reaval-data').value : '',
+    timestamp: new Date().toISOString()
+  };
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Enviando...';
+
+  try{
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors', // Apps Script Web Apps não retornam CORS headers por padrão
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
+    });
+    statusMsg.textContent = 'Treinamento cadastrado com sucesso!';
+    statusMsg.className = 'status-msg success';
+    document.getElementById('trainingForm').reset();
+    document.getElementById('data').value = new Date().toISOString().slice(0,10);
+    onTipoChange();
+  }catch(err){
+    statusMsg.textContent = 'Erro ao enviar. Verifique sua internet e tente novamente.';
+    statusMsg.className = 'status-msg error';
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'Enviar cadastro';
+  }
+});
+</script>
+</body>
+</html>
